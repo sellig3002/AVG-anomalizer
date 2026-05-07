@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AVG Anonimiseer Tool</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface-alt: #222633;
+    --border: #2e3345;
+    --text: #e2e4ea;
+    --text-dim: #8b90a0;
+    --accent: #4f8cff;
+    --accent-dim: #2a4a8a;
+    --green: #34d399;
+    --red: #f87171;
+    --orange: #fbbf24;
+    --radius: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  .container { max-width: 960px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  header .icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: var(--radius);
+    display: grid; place-items: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  header h1 {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+
+  header p {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  /* Filter toggles */
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .filter-btn {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1.5px solid var(--accent);
+    background: var(--accent-dim);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .15s;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .filter-btn::before {
+    content: '✓';
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--green);
+  }
+
+  .filter-btn.off {
+    border-color: var(--border);
+    background: transparent;
+    color: var(--text-dim);
+  }
+
+  .filter-btn.off::before {
+    content: '✕';
+    color: var(--red);
+  }
+
+  .filter-btn:hover { opacity: .85; }
+
+  /* Actions bar */
+  .actions {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .action-btn {
+    padding: 7px 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s;
+  }
+
+  .action-btn:hover { background: var(--border); }
+
+  /* Panels */
+  .panels {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .panel {
+    position: relative;
+  }
+
+  .panel label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .panel textarea {
+    width: 100%;
+    min-height: 220px;
+    padding: 14px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    font-size: 13.5px;
+    line-height: 1.6;
+    resize: vertical;
+    outline: none;
+    transition: border-color .15s;
+  }
+
+  .panel textarea:focus {
+    border-color: var(--accent);
+  }
+
+  .stats {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-dim);
+    display: flex;
+    gap: 16px;
+  }
+
+  .stats span { color: var(--orange); font-weight: 600; }
+
+  .copy-btn {
+    position: absolute;
+    top: 30px;
+    right: 8px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--text-dim);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+
+  .copy-btn:hover { color: var(--text); border-color: var(--accent); }
+
+  footer {
+    margin-top: 24px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="icon">🛡</div>
+    <div>
+      <h1>AVG Anonimiseer Tool</h1>
+      <p>Alles draait lokaal — geen data verlaat je machine</p>
+    </div>
+  </header>
+
+  <div class="filters" id="filters"></div>
+
+  <div class="actions">
+    <button class="action-btn secondary" onclick="clearAll()">Wissen</button>
+  </div>
+
+  <div class="panels">
+    <div class="panel">
+      <label>Invoer — plak je tekst hieronder</label>
+      <textarea id="input" placeholder="Plak hier de tekst die je wilt anonimiseren…" spellcheck="false"></textarea>
+    </div>
+    <div class="panel">
+      <label>Uitvoer — geanonimiseerde tekst</label>
+      <textarea id="output" placeholder="Hier verschijnt de geanonimiseerde tekst…" spellcheck="false"></textarea>
+      <button class="copy-btn" onclick="copyOutput()">Kopiëren</button>
+      <div class="stats" id="stats"></div>
+    </div>
+  </div>
+
+  <footer>100% lokaal · geen cookies · geen tracking · open source</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ── Filter definitions ──────────────────────────────────────
+  const FILTERS = [
+    { id: "ip",    label: "IP-adres",   defaultOn: true },
+    { id: "email", label: "E-mail",     defaultOn: true },
+    { id: "name",  label: "Namen",      defaultOn: true },
+    { id: "url",   label: "URL",        defaultOn: false },
+    { id: "phone", label: "Telefoon",   defaultOn: false },
+    { id: "iban",  label: "IBAN",       defaultOn: false },
+    { id: "bsn",   label: "BSN",        defaultOn: false },
+    { id: "date",  label: "Datum",      defaultOn: false },
+  ];
+
+  const state = {};
+  FILTERS.forEach(f => state[f.id] = f.defaultOn);
+
+  const filtersEl = document.getElementById("filters");
+  FILTERS.forEach(f => {
+    const btn = document.createElement("button");
+    btn.className = "filter-btn" + (f.defaultOn ? "" : " off");
+    btn.textContent = f.label;
+    btn.onclick = () => {
+      state[f.id] = !state[f.id];
+      btn.classList.toggle("off", !state[f.id]);
+      anonymize();
+    };
+    filtersEl.appendChild(btn);
+  });
+
+  // ── Replacement maps (consistent within a run) ─────────────
+  const maps = { ip: {}, email: {}, phone: {}, iban: {}, bsn: {}, date: {}, name: {}, url: {} };
+  function resetMaps() { Object.keys(maps).forEach(k => maps[k] = {}); Object.keys(domainMap).forEach(k => delete domainMap[k]); }
+  function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+
+  // ── Fake data generators ───────────────────────────────────
+  function fakeIP(o) {
+    if (maps.ip[o]) return maps.ip[o];
+    const ip = [randInt(10,254),randInt(0,255),randInt(0,255),randInt(1,254)].join(".");
+    return (maps.ip[o] = ip);
+  }
+  function fakeEmail(o) {
+    if (maps.email[o]) return maps.email[o];
+    const u = ["gebruiker","info","contact","admin","test","persoon","account"];
+    const d = ["voorbeeld.nl","test.com","fictief.org","demo.net"];
+    return (maps.email[o] = u[randInt(0,u.length-1)] + randInt(1,999) + "@" + d[randInt(0,d.length-1)]);
+  }
+  function fakePhone(o) {
+    if (maps.phone[o]) return maps.phone[o];
+    return (maps.phone[o] = "06-" + String(randInt(10000000,99999999)));
+  }
+  function fakeIBAN(o) {
+    if (maps.iban[o]) return maps.iban[o];
+    return (maps.iban[o] = "NL" + randInt(10,99) + "BANK0" + randInt(100000000,999999999));
+  }
+  function fakeBSN(o) {
+    if (maps.bsn[o]) return maps.bsn[o];
+    return (maps.bsn[o] = String(randInt(100000000,999999999)));
+  }
+  function fakeDate(o) {
+    if (maps.date[o]) return maps.date[o];
+    return (maps.date[o] = String(randInt(1,28)).padStart(2,"0") + "-" + String(randInt(1,12)).padStart(2,"0") + "-" + randInt(1960,2005));
+  }
+  const FAKE_DOMAINS = ["voorbeeld.nl","test.com","fictief.org","demo.net","example.com","placeholder.io","sample.nl","bedrijf.org"];
+  const domainMap = {};
+
+  function fakeDomain(realDomain) {
+    const key = realDomain.toLowerCase();
+    if (domainMap[key]) return domainMap[key];
+    return (domainMap[key] = FAKE_DOMAINS[randInt(0,FAKE_DOMAINS.length-1)]);
+  }
+
+  function fakeURL(o) {
+    if (maps.url[o]) return maps.url[o];
+    // Extract the domain from whatever form we got
+    let domain, prefix = "", suffix = "";
+    const fullMatch = o.match(/^(https?:\/\/)((?:www\.)?[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})(\/.*)?$/i);
+    const wwwMatch = !fullMatch && o.match(/^(www\.)([a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})(\/.*)?$/i);
+    const bareMatch = !fullMatch && !wwwMatch && o.match(/^([a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})(\/.*)?$/i);
+
+    if (fullMatch) {
+      prefix = fullMatch[1]; // http:// or https://
+      domain = fullMatch[2].replace(/^www\./i, "");
+      suffix = fullMatch[3] || "";
+    } else if (wwwMatch) {
+      prefix = "www.";
+      domain = wwwMatch[2];
+      suffix = wwwMatch[3] || "";
+    } else if (bareMatch) {
+      domain = bareMatch[1];
+      suffix = bareMatch[2] || "";
+    } else {
+      // Fallback
+      return (maps.url[o] = "voorbeeld.nl");
+    }
+
+    const fd = fakeDomain(domain);
+    const hasWww = /^www\./i.test(fullMatch ? fullMatch[2] : o);
+    let result = prefix + (hasWww ? "www." : "") + fd;
+    // Keep a path if there was one, but anonymize it
+    if (suffix && suffix !== "/") {
+      result += "/pagina";
+    }
+    return (maps.url[o] = result);
+  }
+
+  // ── Name data ──────────────────────────────────────────────
+  const FIRST = ["Jan","Pieter","Klaas","Maria","Anna","Sanne","Henk","Wim","Bram","Lisa","Eva","Tom","Dirk","Fenna","Ruud","Noor","Daan","Lotte","Thijs","Mila"];
+  const TV = ["van","de","den","van de","van den","van der"];
+  const LAST = ["Jansen","Bakker","Visser","Smit","Bos","Mulder","Vries","Peters","Meer","Berg","Groot","Dijk","Kok","Meijer","Hendriks","Dekker","Leeuwen","Bruin","Hoek","Wolff"];
+
+  function fakeUsername(o) {
+    const k = o.toLowerCase().trim();
+    if (maps.name[k]) return maps.name[k];
+    if (/^[a-z]+\.[a-z]+$/i.test(o))
+      return (maps.name[k] = FIRST[randInt(0,FIRST.length-1)].toLowerCase() + "." + LAST[randInt(0,LAST.length-1)].toLowerCase());
+    if (/^[a-z]+_[a-z]+$/i.test(o))
+      return (maps.name[k] = FIRST[randInt(0,FIRST.length-1)].toLowerCase() + "_" + LAST[randInt(0,LAST.length-1)].toLowerCase());
+    // PascalCase dotted: Ahmed.ElMansouri
+    if (/^[A-Z][a-z]+\.[A-Z][a-z]+$/.test(o))
+      return (maps.name[k] = FIRST[randInt(0,FIRST.length-1)] + "." + LAST[randInt(0,LAST.length-1)]);
+    // PascalCase underscored with prefixes: Floor_de_Wit
+    if (/^[A-Z][a-z]+(?:_(?:van|de|den|der|[A-Z][a-z]+))+$/.test(o))
+      return (maps.name[k] = FIRST[randInt(0,FIRST.length-1)] + "_" + LAST[randInt(0,LAST.length-1)]);
+    return (maps.name[k] = FIRST[randInt(0,FIRST.length-1)].toLowerCase() + randInt(1,99));
+  }
+
+  function fakeName(o) {
+    const k = o.toLowerCase().trim();
+    if (maps.name[k]) return maps.name[k];
+    const p = o.trim().split(/\s+/);
+    let f;
+    if (p.length === 1) f = FIRST[randInt(0,FIRST.length-1)];
+    else if (p.length === 2) f = FIRST[randInt(0,FIRST.length-1)] + " " + LAST[randInt(0,LAST.length-1)];
+    else f = FIRST[randInt(0,FIRST.length-1)] + " " + TV[randInt(0,TV.length-1)] + " " + LAST[randInt(0,LAST.length-1)];
+    return (maps.name[k] = f);
+  }
+
+  // ── Tussenvoegsels (NL + internationaal) ────────────────────
+  // Matches 1-2 prefixes like: van, de, van den, van der, van de, el, al, von, etc.
+  const TUSSENVOEGSEL = "(?:van|de|den|der|het|'t|el|al|di|du|von|le|la|ben|bin|dos|da|del)";
+  const TV_GROUP = "(?:" + TUSSENVOEGSEL + "(?:[^\\S\\n]+" + TUSSENVOEGSEL + ")?)";
+
+  // ── Core name character class ──────────────────────────────
+  // Supports accented chars, apostrophes (O'Brien), hyphens in surnames
+  const NAME_CHAR = "[a-zà-ÿ'\\-]";
+  const CAP_WORD = "[A-ZÀ-Ý]" + NAME_CHAR + "+";
+  // Hyphenated compound: Verhoeven-de Graaf, Al-Rashidi
+  const COMPOUND = CAP_WORD + "(?:-(?:" + TUSSENVOEGSEL + "[^\\S\\n]+)?" + CAP_WORD + ")?";
+
+  // ── Regex patterns ─────────────────────────────────────────
+  const RE = {
+    ip:    /\b(?:\d{1,3}\.){3}\d{1,3}\b/g,
+    email: /\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b/g,
+    phone: /(?:\+31[\s\-]?6[\s\-]?\d{4}[\s\-]?\d{4}|\b0[1-9][\s\-]?\d{7,8}\b|\b06[\s\-]?\d{8}\b|\b06[\s\-]?\d{4}[\s\-]?\d{4}\b)/g,
+    iban:  /\b[A-Z]{2}\d{2}\s?[A-Z]{4}\s?\d{4}\s?\d{4}\s?\d{2,4}\s?\d{0,2}\b/g,
+    bsn:   /\b\d{9}\b/g,
+    date:  /\b(\d{1,2}[\-\/\.]\d{1,2}[\-\/\.]\d{2,4}|\d{4}[\-\/\.]\d{1,2}[\-\/\.]\d{1,2})\b/g,
+    url:   /https?:\/\/[^\s"'<>)\]]+|(?:www\.)[a-zA-Z0-9\-]+(?:\.[a-zA-Z]{2,})+(?:\/[^\s"'<>)\]]*)?|\b[a-zA-Z0-9\-]+\.(?:nl|com|org|net|io|eu|de|be|fr|uk|us|co|info|biz|dev|app|ai|tech)(?:\.[a-zA-Z]{2,})?(?:\/[^\s"'<>)\]]*)?/g,
+  };
+
+  // ── Version number exclusion for IP ────────────────────────
+  // Matches patterns like: version = "1.0.0.0", v2.0.0.1, versie 3.0.0.0, "version": "4.0.0"
+  const VERSION_CONTEXT_RE = /(?:version|versie|ver\.?|tag)\s*[:=]\s*"?\s*(?:\d{1,3}\.){2,3}\d{1,3}"?/gi;
+  // Also: image tags like postgres:15.2.0, app:3.2.1, and standalone "v1.2.3.4"
+  const VERSION_STANDALONE_RE = /\bv\d+(?:\.\d+){1,3}\b/gi;
+  const IMAGE_TAG_RE = /\w+:\d+(?:\.\d+){1,3}\b/g;
+
+  // ── Log-key based name detection ───────────────────────────
+  const LOG_KEYS = [
+    "user","username","userName","gebruiker","gebruikersnaam",
+    "account","owner","eigenaar",
+    "name","naam","fullname","full_name","volledige_naam","fullName",
+    "handler","assignee","author","auteur",
+    "client","klant","contact","melder","reporter",
+    "operator","agent","beheerder","admin",
+    "sender","afzender","recipient","ontvanger",
+    "created_by","updated_by","deleted_by","modified_by",
+    "logged_in_as","signed_in_as",
+    "target_user","customer","oncall",
+    "cn","sn","givenName","displayName",
+  ];
+
+  // Build regex with word boundaries to prevent substring matches
+  // (fixes: "userPrincipalName" no longer triggers on "name")
+  // Uses [^\S\n] instead of \s to prevent cross-line matches
+  const logKeyEscaped = LOG_KEYS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join("|");
+  const logKeyPattern = new RegExp(
+    "(?<=(?:^|[\\s\"'{(,;])(?:" + logKeyEscaped + ")(?:[^\\S\\n]*[:=][^\\S\\n]*[\"']?[^\\S\\n]*|[^\\S\\n]+))" +
+    "([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9._\\-]*" +
+    "(?:[^\\S\\n]+" + TV_GROUP + "[^\\S\\n]+" + CAP_WORD + "|" +
+    "[^\\S\\n]+" + CAP_WORD + "){0,3})",
+    "gm"
+  );
+
+  // ── Access log pattern: "- username [" ──────────────────────
+  const ACCESS_LOG_RE = /(?<=- )[a-z][a-z0-9._-]+(?= \[)/g;
+
+  // ── "by/door <Name>" pattern (supports multi-prefix) ───────
+  const BY_PATTERN = new RegExp(
+    "(?<=\\b(?:by|door)[^\\S\\n]+)" +
+    "(" + COMPOUND +
+    "(?:[^\\S\\n]+" + TV_GROUP + "[^\\S\\n]+" + COMPOUND + "|" +
+    "[^\\S\\n]+" + COMPOUND + "){0,3})",
+    "g"
+  );
+
+  // ── "for client/user <Name>" ───────────────────────────────
+  const FOR_CLIENT_PATTERN = new RegExp(
+    "(?<=\\bfor[^\\S\\n]+(?:client|user|account|klant)?[^\\S\\n]*)" +
+    "(" + COMPOUND +
+    "(?:[^\\S\\n]+" + TV_GROUP + "[^\\S\\n]+" + COMPOUND + "|" +
+    "[^\\S\\n]+" + COMPOUND + "){0,3})",
+    "g"
+  );
+
+  // ── Parenthesized names/usernames ──────────────────────────
+  const PAREN_NAME = new RegExp(
+    "(?<=\\()(" +
+    "[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ._\\-]+" +
+    "(?:[^\\S\\n]+" + TV_GROUP + "[^\\S\\n]+" + CAP_WORD + "|" +
+    "[^\\S\\n]+" + CAP_WORD + "){0,3}" +
+    ")(?=\\))",
+    "g"
+  );
+
+  // ── General capitalized multi-word names (fallback) ─────────
+  // Now supports: multi-prefix (van den, van der), apostrophes, hyphens
+  // Uses [^\S\n] to prevent cross-line matching
+  const NAME_RE = new RegExp(
+    "\\b(" + COMPOUND +
+    "(?:[^\\S\\n]+" + TV_GROUP + "[^\\S\\n]+" + COMPOUND + "|" +
+    "[^\\S\\n]+" + COMPOUND + "){1,3}" +
+    ")\\b",
+    "g"
+  );
+
+  // ── CSV name pattern ───────────────────────────────────────
+  // Matches: Voornaam,achternaam or Voornaam,tussenvoegsel Achternaam in CSV rows
+  // Requires the line to have 3+ comma-separated fields (to avoid false positives)
+  function anonymizeCSVNames(text) {
+    const lines = text.split("\n");
+    let count = 0;
+    const result = lines.map(line => {
+      // Only process lines with 3+ comma fields that look like CSV data
+      const fields = line.split(",");
+      if (fields.length < 3) return line;
+      // Skip header-like lines
+      if (/^(voornaam|achternaam|naam|name|first|last)/i.test(fields[0].trim())) return line;
+      // Check if first field looks like a capitalized name
+      const f0 = fields[0].trim();
+      const f1 = fields.length > 1 ? fields[1].trim() : "";
+      if (/^[A-ZÀ-Ý][a-zà-ÿ\-]+$/.test(f0) && f1 && /^(?:(?:van|de|den|der|el|al|von)\s+)*[A-ZÀ-Ý]?[a-zà-ÿ]+$/i.test(f1)) {
+        const origFirst = f0;
+        const origLast = f1;
+        const fullKey = (origFirst + " " + origLast).toLowerCase();
+        if (!maps.name[fullKey]) {
+          maps.name[fullKey] = FIRST[randInt(0,FIRST.length-1)] + "," + LAST[randInt(0,LAST.length-1)];
+        }
+        const parts = maps.name[fullKey].split(",");
+        count++;
+        fields[0] = fields[0].replace(origFirst, parts[0]);
+        fields[1] = fields[1].replace(origLast, parts[1] || LAST[randInt(0,LAST.length-1)]);
+        return fields.join(",");
+      }
+      return line;
+    });
+    return { text: result.join("\n"), count };
+  }
+
+  // ── PascalCase dotted names in URL paths ────────────────────
+  // /account/Ahmed.ElMansouri → /account/Pieter.Bakker
+  const URL_DOTTED_NAME = /(?<=\/)[A-Z][a-zà-ÿ]+\.[A-Z][a-zà-ÿ]+/g;
+
+  // ── Underscore names in URL paths ──────────────────────────
+  // /users/Floor_de_Wit/documents
+  const URL_UNDERSCORE_NAME = /(?<=\/)[A-Z][a-zà-ÿ]+(?:_(?:van|de|den|der|el|al|[A-Z][a-zà-ÿ]+))+/g;
+
+  // ── SKIP & LOG_NOISE sets ──────────────────────────────────
+  const SKIP = new Set([
+    "Het","Een","Deze","Die","Dat","Dit","Maar","Want","Dus","Als","Wat","Wie",
+    "Hoe","Wel","Niet","Ook","Nog","Kan","Met","Voor","Door","Naar","Over",
+    "Bij","Uit","Aan","Van","Den","Per","Tot","Zonder","Onder","Boven",
+    "Beste","Groet","Groeten","Vriendelijke","Hoogachtend","Betreft","Geachte",
+    "Dag","Goedemorgen","Goedemiddag","Goedenavond","Hallo","Hierbij","Bijlage",
+    "Maandag","Dinsdag","Woensdag","Donderdag","Vrijdag","Zaterdag","Zondag",
+    "Januari","Februari","Maart","April","Mei","Juni","Juli","Augustus",
+    "September","Oktober","November","December","Nederland","Amsterdam",
+    "Rotterdam","Utrecht","Eindhoven","Groningen","Europa",
+    "The","And","For","With","From","About","This","That","There","Here",
+    "INFO","WARN","ERROR","DEBUG","TRACE","FATAL","CRITICAL",
+    "User","Session","File","Connection","Timeout","Rate","Failed","DNS",
+    "Matched","Data","Pattern","Source",
+    // English day abbreviations
+    "Mon","Tue","Wed","Thu","Fri","Sat","Sun",
+  ]);
+
+  const LOG_NOISE = new Set([
+    "info","warn","warning","error","debug","trace","fatal","critical",
+    "null","none","undefined","true","false","localhost","root","system",
+    "java","python","node","nginx","apache","postgres","mysql","redis",
+    "envoy","squid","postfix","sendmail","exim","dovecot","pgadmin",
+    "database","production","staging","development","http","https",
+    "running","stopping","stopped","pending",
+  ]);
+
+  // ── Version number protection ──────────────────────────────
+  // We mark version numbers with a placeholder before IP replacement,
+  // then restore them after.
+  const VERSION_PLACEHOLDER = "\x00VER:";
+  const VERSION_RESTORE = new RegExp(VERSION_PLACEHOLDER.replace('\x00','\\x00') + "(.*?)\\x00", "g");
+
+  function protectVersionNumbers(text) {
+    // version/versie/ver/tag = "x.x.x.x" or = x.x.x.x
+    text = text.replace(/(\b(?:version|versie|ver\.?|tag)\s*[:=]\s*"?)(\d+(?:\.\d+){1,3})("?)/gi,
+      (m, pre, ver, post) => pre + VERSION_PLACEHOLDER + ver + "\x00" + post);
+    // image:tag like postgres:15.2.0, app:3.2.1
+    text = text.replace(/(\w+:)(\d+(?:\.\d+){2,3})(?=\b)/g,
+      (m, pre, ver) => pre + VERSION_PLACEHOLDER + ver + "\x00");
+    // "v1.2.3.4" standalone
+    text = text.replace(/(\bv)(\d+(?:\.\d+){1,3})\b/gi,
+      (m, pre, ver) => pre + VERSION_PLACEHOLDER + ver + "\x00");
+    // JSON "version": "4.0.0"
+    text = text.replace(/(["']version["']\s*:\s*["'])(\d+(?:\.\d+){1,3})(["'])/gi,
+      (m, pre, ver, post) => pre + VERSION_PLACEHOLDER + ver + "\x00" + post);
+    return text;
+  }
+
+  function restoreVersionNumbers(text) {
+    return text.replace(VERSION_RESTORE, "$1");
+  }
+
+  // ── Main anonymize ─────────────────────────────────────────
+  let replacements = 0;
+
+  function rep(text, regex, fn, cat) {
+    if (!state[cat]) return text;
+    return text.replace(regex, m => { replacements++; return fn(m); });
+  }
+
+  function nameOk(match) {
+    const first = match.split(/\s+/)[0];
+    if (SKIP.has(first)) return false;
+    if (LOG_NOISE.has(match.toLowerCase().trim())) return false;
+    return true;
+  }
+
+  function anonymize() {
+    const input = document.getElementById("input").value;
+    if (!input.trim()) {
+      document.getElementById("output").value = "";
+      document.getElementById("stats").innerHTML = "";
+      return;
+    }
+
+    resetMaps();
+    replacements = 0;
+    let out = input;
+
+    // 1. URLs first (before email, so URLs containing emails get replaced whole)
+    out = rep(out, RE.url, fakeURL, "url");
+
+    // 2. Emails
+    out = rep(out, RE.email, fakeEmail, "email");
+
+    // 3. IBAN
+    out = rep(out, RE.iban, fakeIBAN, "iban");
+
+    // 4. IP addresses — with version number protection
+    if (state.ip) {
+      out = protectVersionNumbers(out);
+      out = rep(out, RE.ip, fakeIP, "ip");
+      out = restoreVersionNumbers(out);
+    }
+
+    // 5. Phone
+    out = rep(out, RE.phone, fakePhone, "phone");
+
+    // 6. Dates
+    out = rep(out, RE.date, fakeDate, "date");
+
+    // 6. Names — multi-pass
+    if (state.name) {
+      // Pass A: Access log usernames (- username [)
+      out = out.replace(ACCESS_LOG_RE, m => {
+        if (LOG_NOISE.has(m.toLowerCase())) return m;
+        replacements++;
+        return fakeUsername(m);
+      });
+
+      // Pass B: URL path names (PascalCase dotted & underscored)
+      out = out.replace(URL_DOTTED_NAME, m => { replacements++; return fakeUsername(m); });
+      out = out.replace(URL_UNDERSCORE_NAME, m => { replacements++; return fakeUsername(m); });
+
+      // Pass C: Log-key values
+      out = out.replace(logKeyPattern, m => {
+        const clean = m.trim();
+        if (LOG_NOISE.has(clean.toLowerCase())) return m;
+        if (/@/.test(clean)) return m;
+        // Skip file extensions
+        if (/\.\w{1,4}(?::\d+)?$/.test(clean)) return m;
+        replacements++;
+        if (/^[a-z]/.test(clean) && !/\s/.test(clean)) return fakeUsername(clean);
+        return fakeName(clean);
+      });
+
+      // Pass D: Parenthesized names
+      out = out.replace(PAREN_NAME, m => {
+        const clean = m.trim();
+        if (LOG_NOISE.has(clean.toLowerCase())) return m;
+        if (/^\d+\.\d+\.\d+\.\d+$/.test(clean)) return m;
+        if (/@/.test(clean)) return m;
+        if (clean.length <= 2) return m;
+        replacements++;
+        if (/^[a-z]/.test(clean) && !/\s/.test(clean)) return fakeUsername(clean);
+        return fakeName(clean);
+      });
+
+      // Pass E: "by/door <Name>"
+      out = out.replace(BY_PATTERN, m => { if (!nameOk(m)) return m; replacements++; return fakeName(m); });
+
+      // Pass F: "for client/user <Name>"
+      out = out.replace(FOR_CLIENT_PATTERN, m => { if (!nameOk(m)) return m; replacements++; return fakeName(m); });
+
+      // Pass G: CSV names
+      if (out.includes(",")) {
+        const csv = anonymizeCSVNames(out);
+        out = csv.text;
+        replacements += csv.count;
+      }
+
+      // Pass H: General capitalized multi-word names (fallback)
+      out = out.replace(NAME_RE, m => { if (!nameOk(m)) return m; replacements++; return fakeName(m); });
+    }
+
+    // 7. BSN last
+    out = rep(out, RE.bsn, fakeBSN, "bsn");
+
+    document.getElementById("output").value = out;
+    document.getElementById("stats").innerHTML = "Vervangingen: <span>" + replacements + "</span>";
+  }
+
+  // ── Auto-run on input changes ──────────────────────────────
+  document.getElementById("input").addEventListener("input", anonymize);
+
+  window.clearAll = function () {
+    document.getElementById("input").value = "";
+    document.getElementById("output").value = "";
+    document.getElementById("stats").innerHTML = "";
+    resetMaps();
+  };
+
+  window.copyOutput = function () {
+    const el = document.getElementById("output");
+    el.select();
+    document.execCommand("copy");
+    const btn = document.querySelector(".copy-btn");
+    btn.textContent = "Gekopieerd!";
+    setTimeout(() => btn.textContent = "Kopiëren", 1500);
+  };
+})();
+</script>
+</body>
+</html>
